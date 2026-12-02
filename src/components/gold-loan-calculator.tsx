@@ -252,7 +252,8 @@ export function GoldLoanCalculator({
         if (!isGoldPriceSnapshot(data)) throw new Error("invalid payload");
         if (!cancelled) setPrice(data);
       } catch {
-        if (!cancelled) setPrice(null);
+        // Keep the server-rendered or last successful price instead of blanking
+        // the calculator because a background refresh failed.
       }
     }
 
@@ -549,7 +550,6 @@ export function GoldLoanCalculator({
                               .join(" ")}
                             onClick={() => {
                               finish();
-                              setDriver("amount");
                               setKarat(option);
                               window.setTimeout(() => recordWeightEntry(), 0);
                             }}

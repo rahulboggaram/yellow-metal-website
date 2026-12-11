@@ -9,6 +9,7 @@ type CalculatorEngagementOptions = {
   weightGrams: number;
   karat: GoldKarat;
   loanAmountInr: number | null;
+  recordingEnabledRef: { current: boolean };
 };
 
 export function useCalculatorEngagement({
@@ -16,6 +17,7 @@ export function useCalculatorEngagement({
   weightGrams,
   karat,
   loanAmountInr,
+  recordingEnabledRef,
 }: CalculatorEngagementOptions) {
   const loanAmountRef = useRef(loanAmountInr);
   const lastSentRef = useRef<string | null>(null);
@@ -28,7 +30,8 @@ export function useCalculatorEngagement({
   weightGramsRef.current = weightGrams;
   karatRef.current = karat;
 
-  const recordWeightEntry = useCallback(() => {
+  const recordWeightEntry = useCallback((force = false) => {
+    if (!force && !recordingEnabledRef.current) return;
     const trimmed = weightInputRef.current.trim();
     const grams = weightGramsRef.current;
     const purity = karatRef.current;
@@ -45,7 +48,7 @@ export function useCalculatorEngagement({
       karat: purity,
       loanAmountInr: loanAmountRef.current,
     });
-  }, []);
+  }, [recordingEnabledRef]);
 
   useEffect(() => {
     const onHide = () => recordWeightEntry();

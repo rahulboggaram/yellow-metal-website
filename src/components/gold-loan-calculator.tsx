@@ -226,6 +226,7 @@ export function GoldLoanCalculator({
   const [karat, setKarat] = useState<GoldKarat>("22K");
   const sectionRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
+  const calculatorInteractionRef = useRef(false);
   const { mix, settled, finish } = useFoldIntro(inView);
 
   useEffect(() => {
@@ -333,13 +334,19 @@ export function GoldLoanCalculator({
     weightGrams: activeGrams,
     karat,
     loanAmountInr: loanAmount,
+    recordingEnabledRef: calculatorInteractionRef,
   });
 
   const weightFieldActive = weightFocused || weightInput.trim().length > 0;
   const numericBindings = interFontBindings("font-tabular-nums");
 
+  function markCalculatorInteraction() {
+    calculatorInteractionRef.current = true;
+  }
+
   function applyAmount(position: number) {
     finish();
+    markCalculatorInteraction();
     setDriver("amount");
     setSliderPos(position);
   }
@@ -347,12 +354,12 @@ export function GoldLoanCalculator({
   function commitSlider(position = sliderPos) {
     const snapped = nearestStopIndex(position);
     applyAmount(snapped === null ? position : stopPosition(snapped));
-    window.setTimeout(() => recordWeightEntry(), 0);
+    window.setTimeout(() => recordWeightEntry(true), 0);
   }
 
   function selectStop(index: number) {
     applyAmount(stopPosition(index));
-    window.setTimeout(() => recordWeightEntry(), 0);
+    window.setTimeout(() => recordWeightEntry(true), 0);
   }
 
   return (
@@ -446,8 +453,20 @@ export function GoldLoanCalculator({
                         onPointerUp={(event) =>
                           commitSlider(Number(event.currentTarget.value))
                         }
-                        onKeyUp={() => {
-                          window.setTimeout(() => recordWeightEntry(), 0);
+                        onKeyUp={(event) => {
+                          const amountKeys = new Set([
+                            "ArrowLeft",
+                            "ArrowRight",
+                            "ArrowUp",
+                            "ArrowDown",
+                            "Home",
+                            "End",
+                            "PageUp",
+                            "PageDown",
+                          ]);
+                          if (amountKeys.has(event.key)) {
+                            window.setTimeout(() => recordWeightEntry(true), 0);
+                          }
                         }}
                       />
                     </div>
@@ -498,6 +517,7 @@ export function GoldLoanCalculator({
                       value={weightValue}
                       onChange={(event) => {
                         finish();
+                        markCalculatorInteraction();
                         setDriver("weight");
                         setWeightInput(event.target.value);
                       }}
@@ -549,9 +569,14 @@ export function GoldLoanCalculator({
                               .join(" ")}
                             onClick={() => {
                               finish();
+                              if (option !== karat) {
+                                markCalculatorInteraction();
+                              }
                               setDriver("amount");
                               setKarat(option);
-                              window.setTimeout(() => recordWeightEntry(), 0);
+                              window.setTimeout(() => {
+                                if (option !== karat) recordWeightEntry(true);
+                              }, 0);
                             }}
                           >
                             {option}

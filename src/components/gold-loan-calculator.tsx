@@ -286,9 +286,13 @@ export function GoldLoanCalculator({
   }, [price, sliderAmount, karat]);
 
   const loanAmount =
-    driver === "weight" && loanFromWeight !== null && loanFromWeight > 0
-      ? loanFromWeight
+    driver === "weight"
+      ? loanFromWeight !== null && loanFromWeight > 0
+        ? loanFromWeight
+        : null
       : sliderAmount;
+  const weightEstimateUnavailable =
+    driver === "weight" && typedGrams > 0 && loanAmount === null;
 
   const activeGrams =
     driver === "weight" && typedGrams > 0 ? typedGrams : gramsFromSlider;
@@ -304,7 +308,8 @@ export function GoldLoanCalculator({
   const visualPos = settled
     ? sliderPos
     : Math.max(0, Math.min(SLIDER_MAX, Math.round(sliderPos * sliderGlide)));
-  const markerAmount = settled ? loanAmount : amountFromPosition(visualPos);
+  const loanAmountText = loanAmount === null ? "—" : formatInr(loanAmount);
+  const markerAmount = settled ? loanAmount ?? 0 : amountFromPosition(visualPos);
 
   useEffect(() => {
     if (!price || driver !== "weight" || loanFromWeight === null || loanFromWeight <= 0) {
@@ -320,7 +325,7 @@ export function GoldLoanCalculator({
   }, [price, driver, gramsFromSlider, weightFocused]);
 
   const matchedPlans = useMemo(() => {
-    if (loanAmount <= 0) return [];
+    if (loanAmount === null || loanAmount <= 0) return [];
     return getMatchingLoanPlansByType(loanAmount, plans);
   }, [loanAmount, plans]);
 
@@ -389,16 +394,21 @@ export function GoldLoanCalculator({
                         as="p"
                         className="ym-loan-eligible-value font-tabular-nums"
                       >
-                        <span className="ym-sr-only">{formatInr(loanAmount)}</span>
+                        <span className="ym-sr-only">{loanAmountText}</span>
                         {settled ? (
-                          <span aria-hidden>{formatInr(loanAmount)}</span>
+                          <span aria-hidden>{loanAmountText}</span>
                         ) : (
                           <RollingFigure
-                            text={formatInr(loanAmount)}
+                            text={loanAmountText}
                             spin={inView}
                           />
                         )}
                       </InterNumeric>
+                      {weightEstimateUnavailable && (
+                        <p className="ym-loan-rate-status" role="status">
+                          Live rate unavailable
+                        </p>
+                      )}
                     </div>
 
                     <div
@@ -438,8 +448,8 @@ export function GoldLoanCalculator({
                         aria-label="Loan amount"
                         aria-valuemin={LOAN_STOPS[0].amount}
                         aria-valuemax={LOAN_STOPS[LOAN_STOPS.length - 1].amount}
-                        aria-valuenow={loanAmount}
-                        aria-valuetext={formatInr(loanAmount)}
+                        aria-valuenow={sliderAmount}
+                        aria-valuetext={loanAmountText}
                         onChange={(event) =>
                           applyAmount(Number(event.target.value))
                         }
@@ -569,7 +579,7 @@ export function GoldLoanCalculator({
                         ? matchedPlans
                             .map(
                               (plan) =>
-                                `${formatInr(calculateMonthlyInterestInr(loanAmount, plan))} per month, ${formatPlanRepaymentLabel(plan.repaymentType)}`,
+                                `${formatInr(calculateMonthlyInterestInr(loanAmount ?? 0, plan))} per month, ${formatPlanRepaymentLabel(plan.repaymentType)}`,
                             )
                             .join(". ")
                         : ""}
@@ -587,7 +597,7 @@ export function GoldLoanCalculator({
                         >
                           {matchedPlans.map((plan, planIndex) => {
                             const monthlyInterest = calculateMonthlyInterestInr(
-                              loanAmount,
+                              loanAmount ?? 0,
                               plan,
                             );
 

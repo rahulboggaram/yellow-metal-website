@@ -897,6 +897,13 @@ body.ym-jewels-flying .ym-hero-ornament {
   text-align: center;
 }
 
+.ym-loan-rate-status {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.62);
+}
+
 .ym-loan-slider-rail {
   position: relative;
   height: var(--ym-slider-thumb);

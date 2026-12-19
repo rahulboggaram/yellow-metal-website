@@ -47,6 +47,7 @@ export function useLoanPlans(initialPlans: LoanPlan[] = []) {
   const [plans, setPlans] = useState(initialPlans);
   const [loading, setLoading] = useState(initialPlans.length === 0);
   const [error, setError] = useState(false);
+  const hasInitialPlans = initialPlans.length > 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +62,7 @@ export function useLoanPlans(initialPlans: LoanPlan[] = []) {
           setError(false);
         }
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) setError(!hasInitialPlans);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -71,7 +72,7 @@ export function useLoanPlans(initialPlans: LoanPlan[] = []) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hasInitialPlans]);
 
   return { plans, loading, error };
 }

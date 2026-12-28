@@ -22,6 +22,7 @@ const SPOT_SUPABASE_URL = process.env.SPOT_SUPABASE_URL ?? "";
 const SPOT_SUPABASE_ANON_KEY = process.env.SPOT_SUPABASE_ANON_KEY ?? "";
 
 const SPOT_APP_URL = "https://spot-app-bice.vercel.app";
+const ACTIVE_PM_RATE_LOOKBACK_TRADING_DAYS = 14;
 
 export type MarketPriceRow = {
   id: number;
@@ -59,11 +60,14 @@ async function requestMarketPrices(url: URL): Promise<MarketPriceRow[]> {
 }
 
 async function fetchMarketPrices(): Promise<MarketPriceRow[]> {
-  const url = new URL(`${SPOT_SUPABASE_URL}/rest/v1/market_prices`);
-  url.searchParams.set("select", "id,gold_999_base,silver_base,updated_at");
-  url.searchParams.set("order", "updated_at.desc");
-  url.searchParams.set("limit", "60");
-  return requestMarketPrices(url);
+  let oldestSessionYmd = getActivePmSessionYmd();
+  for (let attempt = 1; attempt < ACTIVE_PM_RATE_LOOKBACK_TRADING_DAYS; attempt += 1) {
+    oldestSessionYmd = previousTradingDayYmd(oldestSessionYmd);
+  }
+
+  return fetchMarketPricesSince(
+    new Date(`${oldestSessionYmd}T00:00:00+05:30`).toISOString(),
+  );
 }
 
 /** Every spot print from `sinceIso` onward, oldest first. Paged past the 1,000-row cap. */
@@ -106,7 +110,7 @@ function pickPmRateForSession(
 function resolveActivePmRate(rows: MarketPriceRow[]): MarketPriceRow {
   let sessionYmd = getActivePmSessionYmd();
 
-  for (let attempt = 0; attempt < 14; attempt += 1) {
+  for (let attempt = 0; attempt < ACTIVE_PM_RATE_LOOKBACK_TRADING_DAYS; attempt += 1) {
     const row = pickPmRateForSession(rows, sessionYmd);
     if (row) return row;
     sessionYmd = previousTradingDayYmd(sessionYmd);
